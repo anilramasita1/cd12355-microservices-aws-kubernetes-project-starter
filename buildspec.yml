@@ -1,0 +1,27 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_DEFAULT_REGION: us-east-1
+    ECR_REPOSITORY: coworking-analytics
+
+phases:
+  pre_build:
+    commands:
+      - echo "Logging in to Amazon ECR..."
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
+      - aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${ECR_URI}
+
+  build:
+    commands:
+      - echo "Building Docker image..."
+      - IMAGE_TAG=1.0.${CODEBUILD_BUILD_NUMBER}
+      - docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} .
+      - docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
+
+  post_build:
+    commands:
+      - echo "Pushing Docker image to ECR..."
+      - docker push ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
+      - echo "Successfully pushed ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}"
