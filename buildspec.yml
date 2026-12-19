@@ -16,6 +16,8 @@ phases:
   build:
     commands:
       - echo "Building Docker image..."
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
       - IMAGE_TAG=1.0.${CODEBUILD_BUILD_NUMBER}
       - docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} .
       - docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
@@ -23,5 +25,8 @@ phases:
   post_build:
     commands:
       - echo "Pushing Docker image to ECR..."
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
+      - IMAGE_TAG=1.0.${CODEBUILD_BUILD_NUMBER}
       - docker push ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
       - echo "Successfully pushed ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}"
